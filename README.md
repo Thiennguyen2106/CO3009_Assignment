@@ -7,9 +7,9 @@
 ## 👥 Group Members
 | No. | Student ID | Full Name | GitHub Username | Role / Task |
 |-----|------------|-----------|-----------------|-------------|
-| 1   | [StudentID1] | [Member 1] | [@github1]      | Group Leader / Scheduler, FSM |
-| 2   | [StudentID2] | [Member 2] | [@github2]      | Hardware drivers (DHT20, LCD) |
-| 3   | [StudentID3] | [Member 3] | [@github3]      | Button debouncing, Testing, Report |
+| 1   | [StudentID1] | [Member 1] | [@github1]      |  |
+| 2   | [StudentID2] | [Member 2] | [@github2]      | |
+| 3   | [StudentID3] | [Member 3] | [@github3]      |  |
 
 ---
 
@@ -53,40 +53,6 @@ Based on XNUCLEO-F103RB and GROVE expansion shield connections:
 | **On-board** | `PC13` | Input | `B1_USER` | Blue User Button | Mode toggle / Reset |
 
 *(Note: Verify exact pin definitions against the board schematic in section 2.1 - 2.2 of the project guide).*
-
----
-
-## 🗂️ Project Directory Structure
-```text
-.
-├── .gitignore                      # Git ignore patterns for CubeIDE build artifacts
-├── README.md                       # Project documentation & instructions
-├── Core/
-│   ├── Inc/
-│   │   ├── global.h                # Global variables, states, timing macros
-│   │   ├── scheduler.h             # O(1) Scheduler API & data structures
-│   │   ├── software_timer.h        # Auxiliary software timers for FSMs
-│   │   ├── button.h                # Button reading & debouncing module
-│   │   ├── traffic_light.h         # Traffic light GPIO control driver
-│   │   ├── dht20.h                 # DHT20 temperature & humidity sensor driver (I2C)
-│   │   ├── lcd.h                   # I2C 1602 LCD display driver
-│   │   ├── fsm_automatic.h         # Finite state machine for Automatic mode
-│   │   ├── fsm_manual.h            # Finite state machine for Manual mode
-│   │   └── fsm_tuning.h            # Finite state machine for Tuning mode
-│   └── Src/
-│       ├── global.c
-│       ├── scheduler.c
-│       ├── software_timer.c
-│       ├── button.c
-│       ├── traffic_light.c
-│       ├── dht20.c
-│       ├── lcd.c
-│       ├── fsm_automatic.c
-│       ├── fsm_manual.c
-│       └── fsm_tuning.c
-```
-
----
 
 ## ⚠️ Important Setup Instructions for STM32CubeIDE
 
