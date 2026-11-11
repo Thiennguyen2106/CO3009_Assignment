@@ -7,6 +7,5 @@
 
 uint8_t dht20_init(void);
 uint8_t dht20_read(float *temperature, float *humidity);
-void dht20_update_task(void);
 
 #endif
