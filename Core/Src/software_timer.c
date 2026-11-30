@@ -1,36 +1,46 @@
 #include "software_timer.h"
+#include "scheduler.h"
 
-static int32_t timer_counters[MAX_SOFTWARE_TIMERS];
-static uint8_t timer_flags[MAX_SOFTWARE_TIMERS];
+static uint32_t timer_counter[NUM_TIMERS];
+uint8_t         timer_flag[NUM_TIMERS];
 
-void set_timer(uint8_t index, uint32_t duration_ms) {
-    if (index >= MAX_SOFTWARE_TIMERS) return;
-    timer_counters[index] = duration_ms / SOFTWARE_TIMER_TICK_MS;
-    timer_flags[index] = 0;
-}
-
-uint8_t is_timer_expired(uint8_t index) {
-    if (index >= MAX_SOFTWARE_TIMERS) return 0;
-    if (timer_flags[index] == 1) {
-        timer_flags[index] = 0;
-        return 1;
+void timer_init(void)
+{
+    for (uint8_t i = 0; i < NUM_TIMERS; i++) {
+        timer_counter[i] = 0;
+        timer_flag[i]    = 0;
     }
-    return 0;
 }
 
-void clear_timer(uint8_t index) {
-    if (index >= MAX_SOFTWARE_TIMERS) return;
-    timer_counters[index] = 0;
-    timer_flags[index] = 0;
+void setTimer(uint8_t index, uint32_t duration_ms)
+{
+    if (index >= NUM_TIMERS) return;
+
+    uint32_t ticks = (duration_ms + SCH_TICK_MS - 1) / SCH_TICK_MS;
+
+    timer_counter[index] = ticks;
+    timer_flag[index]    = (ticks == 0) ? 1 : 0;
 }
 
-void software_timer_run(void) {
-    for (uint8_t i = 0; i < MAX_SOFTWARE_TIMERS; i++) {
-        if (timer_counters[i] > 0) {
-            timer_counters[i]--;
-            if (timer_counters[i] == 0) {
-                timer_flags[i] = 1;
-            }
+void clearTimer(uint8_t index)
+{
+    if (index >= NUM_TIMERS) return;
+    timer_counter[index] = 0;
+    timer_flag[index]    = 0;
+}
+
+uint8_t isTimerExpired(uint8_t index)
+{
+    if (index >= NUM_TIMERS) return 0;
+    return timer_flag[index];
+}
+
+void timer_run(void)
+{
+    for (uint8_t i = 0; i < NUM_TIMERS; i++) {
+        if (timer_counter[i] > 0) {
+            timer_counter[i]--;
+            if (timer_counter[i] == 0) timer_flag[i] = 1;
         }
     }
 }
