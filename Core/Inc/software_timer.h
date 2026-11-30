@@ -3,12 +3,14 @@
 
 #include <stdint.h>
 
-#define SOFTWARE_TIMER_TICK_MS   10
-#define MAX_SOFTWARE_TIMERS      8
+#define NUM_TIMERS   10
 
-void set_timer(uint8_t index, uint32_t duration_ms);
-uint8_t is_timer_expired(uint8_t index);
-void clear_timer(uint8_t index);
-void software_timer_run(void);
+extern uint8_t timer_flag[NUM_TIMERS];
+
+void    timer_init(void);
+void    setTimer(uint8_t index, uint32_t duration_ms);
+void    clearTimer(uint8_t index);
+uint8_t isTimerExpired(uint8_t index);
+void    timer_run(void);
 
 #endif
