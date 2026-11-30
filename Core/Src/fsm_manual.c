@@ -1,0 +1,54 @@
+#include "fsm_manual.h"
+#include "global.h"
+#include "button.h"
+#include "traffic_light.h"
+#include "lcd.h"
+
+static ManualState_t manual_state = MAN_RED1_GREEN2;
+
+static void apply_manual_state(ManualState_t next_state) {
+    manual_state = next_state;
+    switch (manual_state) {
+        case MAN_RED1_GREEN2:
+            traffic_light_set(ROAD_1, LIGHT_RED);
+            traffic_light_set(ROAD_2, LIGHT_GREEN);
+            break;
+        case MAN_RED1_AMBER2:
+            traffic_light_set(ROAD_1, LIGHT_RED);
+            traffic_light_set(ROAD_2, LIGHT_AMBER);
+            break;
+        case MAN_GREEN1_RED2:
+            traffic_light_set(ROAD_1, LIGHT_GREEN);
+            traffic_light_set(ROAD_2, LIGHT_RED);
+            break;
+        case MAN_AMBER1_RED2:
+            traffic_light_set(ROAD_1, LIGHT_AMBER);
+            traffic_light_set(ROAD_2, LIGHT_RED);
+            break;
+        default:
+            manual_state = MAN_RED1_GREEN2;
+            traffic_light_set(ROAD_1, LIGHT_RED);
+            traffic_light_set(ROAD_2, LIGHT_GREEN);
+            break;
+    }
+}
+
+void fsm_manual_init(void) {
+    apply_manual_state(MAN_RED1_GREEN2);
+    lcd_set_cursor(0, 0);
+    lcd_send_string("MODE: MANUAL    ");
+}
+
+void fsm_manual_run(void) {
+    if (is_button_pressed(BTN_UP_INDEX) || is_button_pressed(BTN_CONFIRM_INDEX)) {
+        ManualState_t next = (ManualState_t)((manual_state + 1) % 4);
+        apply_manual_state(next);
+    } else if (is_button_pressed(BTN_DOWN_INDEX)) {
+        ManualState_t prev = (ManualState_t)((manual_state + 3) % 4);
+        apply_manual_state(prev);
+    }
+}
+
+ManualState_t fsm_manual_get_state(void) {
+    return manual_state;
+}
