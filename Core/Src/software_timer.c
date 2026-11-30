@@ -35,6 +35,12 @@ uint8_t isTimerExpired(uint8_t index)
     return timer_flag[index];
 }
 
+uint32_t getTimerRemainingMs(uint8_t index)
+{
+    if (index >= NUM_TIMERS) return 0;
+    return timer_counter[index] * SCH_TICK_MS;
+}
+
 void timer_run(void)
 {
     for (uint8_t i = 0; i < NUM_TIMERS; i++) {
