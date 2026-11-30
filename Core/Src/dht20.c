@@ -20,6 +20,7 @@ typedef enum {
 
 typedef enum {
     DHT20_REINIT_WAIT = 0,
+    DHT20_REINIT_REG_START,
     DHT20_REINIT_REG_READ,
     DHT20_REINIT_REG_WRITE,
     DHT20_REINIT_VERIFY
@@ -55,6 +56,8 @@ static uint8_t s_reinit_rx_buf[3] = {0U, 0U, 0U};
 
 static const uint8_t s_calib_regs[3] = {0x1BU, 0x1CU, 0x1EU};
 
+static void dht20_reinit_reset_to_wait(void);
+
 static void dht20_record_error(Dht20Status_t err)
 {
     s_data.error_count++;
@@ -64,6 +67,11 @@ static void dht20_record_error(Dht20Status_t err)
     }
     if (s_consec_errors >= DHT20_MAX_CONSEC_ERRORS) {
         s_data.valid = 0U;
+        s_initialized = 0U;
+        s_fsm_state = DHT20_FSM_IDLE;
+        s_elapsed_ms = 0U;
+        s_reinit_first_probe = 0U;
+        dht20_reinit_reset_to_wait();
     }
 }
 
@@ -176,17 +184,23 @@ static void dht20_reinit_step(void)
             s_fsm_state = DHT20_FSM_IDLE;
             s_first_run = 1U;
             s_elapsed_ms = 0U;
+            s_consec_errors = 0U;
             s_data.last_status = DHT20_OK;
         } else {
-            tx_buf[0] = s_calib_regs[0];
-            tx_buf[1] = 0x00U;
-            tx_buf[2] = 0x00U;
-            if (HAL_I2C_Master_Transmit(s_hi2c, (uint16_t)(DHT20_I2C_ADDR_7BIT << 1U), tx_buf, 3U, DHT20_I2C_TIMEOUT_MS) == HAL_OK) {
-                s_reinit_reg_idx = 0U;
-                s_reinit_state = DHT20_REINIT_REG_READ;
-            } else {
-                s_data.last_status = DHT20_ERR_I2C;
-            }
+            s_reinit_reg_idx = 0U;
+            s_reinit_state = DHT20_REINIT_REG_START;
+        }
+        break;
+
+    case DHT20_REINIT_REG_START:
+        tx_buf[0] = s_calib_regs[s_reinit_reg_idx];
+        tx_buf[1] = 0x00U;
+        tx_buf[2] = 0x00U;
+        if (HAL_I2C_Master_Transmit(s_hi2c, (uint16_t)(DHT20_I2C_ADDR_7BIT << 1U), tx_buf, 3U, DHT20_I2C_TIMEOUT_MS) == HAL_OK) {
+            s_reinit_state = DHT20_REINIT_REG_READ;
+        } else {
+            s_data.last_status = DHT20_ERR_I2C;
+            dht20_reinit_reset_to_wait();
         }
         break;
 
@@ -211,15 +225,8 @@ static void dht20_reinit_step(void)
 
         s_reinit_reg_idx++;
         if (s_reinit_reg_idx < 3U) {
-            tx_buf[0] = s_calib_regs[s_reinit_reg_idx];
-            tx_buf[1] = 0x00U;
-            tx_buf[2] = 0x00U;
-            if (HAL_I2C_Master_Transmit(s_hi2c, (uint16_t)(DHT20_I2C_ADDR_7BIT << 1U), tx_buf, 3U, DHT20_I2C_TIMEOUT_MS) == HAL_OK) {
-                s_reinit_state = DHT20_REINIT_REG_READ;
-            } else {
-                s_data.last_status = DHT20_ERR_I2C;
-                dht20_reinit_reset_to_wait();
-            }
+            /* Yield until next 100 ms tick so >= 10 ms datasheet post-write delay is met. */
+            s_reinit_state = DHT20_REINIT_REG_START;
         } else {
             s_reinit_state = DHT20_REINIT_VERIFY;
         }
@@ -232,6 +239,7 @@ static void dht20_reinit_step(void)
             s_fsm_state = DHT20_FSM_IDLE;
             s_first_run = 1U;
             s_elapsed_ms = 0U;
+            s_consec_errors = 0U;
             s_data.last_status = DHT20_OK;
             dht20_reinit_reset_to_wait();
         } else {
