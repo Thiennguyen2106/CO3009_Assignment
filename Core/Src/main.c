@@ -22,7 +22,14 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "scheduler.h"
+#include "software_timer.h"
+#include "button.h"
+#include "traffic_light.h"
+#include "global.h"
+#include "dht20.h"
+#include "lcd_ui.h"
+#include "member3_integration.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -62,7 +69,16 @@ static void MX_TIM2_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+static void heartbeat_task(void)
+{
+  HAL_GPIO_TogglePin(LD2_GPIO_Port, LD2_Pin);
+}
 
+static void system_start_oneshot(void)
+{
+  fsm_mode_init();
+  (void)SCH_Add_Task(fsm_mode_run, 0U, 1U);
+}
 /* USER CODE END 0 */
 
 /**
@@ -97,6 +113,19 @@ int main(void)
   MX_I2C1_Init();
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
+  SCH_Init();
+  timer_init();
+  button_init();
+  traffic_light_init();
+  (void)member3_init(&hi2c1);
+
+  (void)SCH_Add_Task(timer_run, 0U, 1U);              /* 10 ms software timers */
+  (void)SCH_Add_Task(button_read, 0U, 1U);            /* 10 ms button debounce */
+  (void)SCH_Add_Task(dht20_task, 2U, 10U);            /* 100 ms non-blocking DHT20 FSM (2 s sample) */
+  (void)SCH_Add_Task(lcd_ui_task, 5U, 10U);           /* 100 ms diff-buffered LCD UI (< 8 ms/call) */
+  (void)SCH_Add_Task(heartbeat_task, 0U, 50U);        /* 500 ms LD2 heartbeat */
+  (void)SCH_Add_Task(system_start_oneshot, 150U, 0U); /* One-shot after 1.5 s I2C diagnostic screen */
+
   HAL_TIM_Base_Start_IT(&htim2);
   /* USER CODE END 2 */
 
@@ -104,6 +133,7 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+    SCH_Dispatch_Tasks();
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -326,7 +356,13 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
-
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+  if (htim->Instance == TIM2)
+  {
+    SCH_Update();
+  }
+}
 /* USER CODE END 4 */
 
 /**

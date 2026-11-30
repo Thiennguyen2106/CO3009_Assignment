@@ -2,7 +2,7 @@
 #include "global.h"
 #include "button.h"
 #include "traffic_light.h"
-#include "lcd.h"
+#include "lcd_ui.h"
 
 static ManualState_t manual_state = MAN_RED1_GREEN2;
 
@@ -12,31 +12,34 @@ static void apply_manual_state(ManualState_t next_state) {
         case MAN_RED1_GREEN2:
             traffic_light_set(ROAD_1, LIGHT_RED);
             traffic_light_set(ROAD_2, LIGHT_GREEN);
+            lcd_ui_set_manual(LCD_LIGHT_RED, LCD_LIGHT_GREEN);
             break;
         case MAN_RED1_AMBER2:
             traffic_light_set(ROAD_1, LIGHT_RED);
             traffic_light_set(ROAD_2, LIGHT_AMBER);
+            lcd_ui_set_manual(LCD_LIGHT_RED, LCD_LIGHT_AMBER);
             break;
         case MAN_GREEN1_RED2:
             traffic_light_set(ROAD_1, LIGHT_GREEN);
             traffic_light_set(ROAD_2, LIGHT_RED);
+            lcd_ui_set_manual(LCD_LIGHT_GREEN, LCD_LIGHT_RED);
             break;
         case MAN_AMBER1_RED2:
             traffic_light_set(ROAD_1, LIGHT_AMBER);
             traffic_light_set(ROAD_2, LIGHT_RED);
+            lcd_ui_set_manual(LCD_LIGHT_AMBER, LCD_LIGHT_RED);
             break;
         default:
             manual_state = MAN_RED1_GREEN2;
             traffic_light_set(ROAD_1, LIGHT_RED);
             traffic_light_set(ROAD_2, LIGHT_GREEN);
+            lcd_ui_set_manual(LCD_LIGHT_RED, LCD_LIGHT_GREEN);
             break;
     }
 }
 
 void fsm_manual_init(void) {
     apply_manual_state(MAN_RED1_GREEN2);
-    lcd_set_cursor(0, 0);
-    lcd_send_string("MODE: MANUAL    ");
 }
 
 void fsm_manual_run(void) {
