@@ -92,6 +92,12 @@ void fsm_tuning_init(void) {
     traffic_light_set(ROAD_2, LIGHT_RED);
     set_timer(TIMER_BLINK_IDX, TUNING_BLINK_MS);
     update_tuning_lcd(LCD_TUNE_NOTICE_NONE);
+
+    (void)is_button_pressed(BTN_UP_INDEX);
+    (void)is_button_pressed(BTN_DOWN_INDEX);
+    (void)is_button_pressed(BTN_CONFIRM_INDEX);
+    (void)is_button_long_pressed(BTN_UP_INDEX);
+    (void)is_button_long_pressed(BTN_DOWN_INDEX);
 }
 
 void fsm_tuning_run(void) {
