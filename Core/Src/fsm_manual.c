@@ -1,4 +1,5 @@
 #include "fsm_manual.h"
+#include "fsm_automatic.h"
 #include "global.h"
 #include "button.h"
 #include "traffic_light.h"
@@ -39,17 +40,45 @@ static void apply_manual_state(ManualState_t next_state) {
 }
 
 void fsm_manual_init(void) {
-    apply_manual_state(MAN_RED1_GREEN2);
+    /* Giữ đúng pha đèn vừa chạy ở chế độ Automatic */
+    switch (fsm_automatic_get_state()) {
+        case AUTO_RED1_GREEN2:
+            apply_manual_state(MAN_RED1_GREEN2);
+            break;
+        case AUTO_RED1_AMBER2:
+            apply_manual_state(MAN_RED1_AMBER2);
+            break;
+        case AUTO_GREEN1_RED2:
+            apply_manual_state(MAN_GREEN1_RED2);
+            break;
+        case AUTO_AMBER1_RED2:
+            apply_manual_state(MAN_AMBER1_RED2);
+            break;
+        default:
+            apply_manual_state(MAN_RED1_GREEN2);
+            break;
+    }
+
+    /* Xóa cờ nút nhấn thừa trước khi bắt đầu nhận lệnh ở Manual */
+    (void)is_button_pressed(BTN_UP_INDEX);
+    (void)is_button_pressed(BTN_DOWN_INDEX);
+    (void)is_button_pressed(BTN_CONFIRM_INDEX);
+    (void)is_button_long_pressed(BTN_UP_INDEX);
+    (void)is_button_long_pressed(BTN_DOWN_INDEX);
 }
 
 void fsm_manual_run(void) {
-    if (is_button_pressed(BTN_UP_INDEX) || is_button_pressed(BTN_CONFIRM_INDEX)) {
+    /* Chỉ BTN_2 (UP) tiến pha và BTN_3 (DOWN) lùi pha */
+    if (is_button_pressed(BTN_UP_INDEX)) {
         ManualState_t next = (ManualState_t)((manual_state + 1) % 4);
         apply_manual_state(next);
     } else if (is_button_pressed(BTN_DOWN_INDEX)) {
         ManualState_t prev = (ManualState_t)((manual_state + 3) % 4);
         apply_manual_state(prev);
     }
+
+    /* BTN_4 (CONFIRM) không đổi pha ở Manual, chỉ đọc để xóa cờ bấm thừa */
+    (void)is_button_pressed(BTN_CONFIRM_INDEX);
 }
 
 ManualState_t fsm_manual_get_state(void) {

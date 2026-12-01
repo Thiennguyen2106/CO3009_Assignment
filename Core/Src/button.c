@@ -4,6 +4,7 @@
 #define BUTTON_IS_PRESSED            GPIO_PIN_RESET
 #define BUTTON_IS_RELEASED           GPIO_PIN_SET
 #define LONG_PRESS_THRESHOLD_TICKS   200
+#define LONG_PRESS_REPEAT_TICKS      25
 
 static uint8_t reg0[NUM_BUTTONS];
 static uint8_t reg1[NUM_BUTTONS];
@@ -51,6 +52,7 @@ void button_read(void) {
                     press_counter[i]++;
                     if (press_counter[i] >= LONG_PRESS_THRESHOLD_TICKS) {
                         flag_long_pressed[i] = 1;
+                        press_counter[i] = LONG_PRESS_THRESHOLD_TICKS - LONG_PRESS_REPEAT_TICKS;
                     }
                 }
             }

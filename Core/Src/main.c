@@ -113,6 +113,7 @@ int main(void)
   MX_I2C1_Init();
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
+  HAL_NVIC_DisableIRQ(EXTI15_10_IRQn); /* B1 (PC13) is polled by button_read() */
   SCH_Init();
   timer_init();
   button_init();
