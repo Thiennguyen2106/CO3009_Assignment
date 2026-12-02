@@ -40,19 +40,26 @@ Based on XNUCLEO-F103RB and GROVE expansion shield connections:
 
 | Arduino Pin | STM32 Pin | GPIO Mode | User Label (.ioc) | Connected Device | Notes |
 |:-----------:|:---------:|:---------:|:-----------------:|:----------------:|:------|
-| **D3** | `PB0` (or per schematic) | Output Push-Pull | `TL1_A` | Traffic Light 1 - Pin A | 2 pins control 4 states |
-| **D4** | `PB7` (or per schematic) | Output Push-Pull | `TL1_B` | Traffic Light 1 - Pin B | (Red, Green, Amber, Off) |
-| **D5** | `PB6` (or per schematic) | Output Push-Pull | `TL2_A` | Traffic Light 2 - Pin A | 2 pins control 4 states |
-| **D6** | `PB1` (or per schematic) | Output Push-Pull | `TL2_B` | Traffic Light 2 - Pin B | (Red, Green, Amber, Off) |
-| **D7** | `PC7` (or per schematic) | Input (Pull-up)   | `BTN_1` | Button Module 1 - Btn 1 | Active LOW / Debounced |
-| **D8** | `PA9` (or per schematic) | Input (Pull-up)   | `BTN_2` | Button Module 1 - Btn 2 | Active LOW / Debounced |
-| **D9** | `PA8` (or per schematic) | Input (Pull-up)   | `BTN_3` | Button Module 2 - Btn 1 | Active LOW / Debounced |
-| **D10**| `PB10` (or per schematic)| Input (Pull-up)   | `BTN_4` | Button Module 2 - Btn 2 | Active LOW / Debounced |
-| **I2C1** | `PB8` (SCL) / `PB9` (SDA) | I2C Mode | `I2C1_SCL / SDA` | DHT20 & LCD | Red GROVE I2C slot |
-| **On-board** | `PA5` / `PC9` | Output Push-Pull | `LED_GREEN` | On-board LEDs | System heartbeat |
-| **On-board** | `PC13` | Input | `B1_USER` | Blue User Button | Mode toggle / Reset |
+| **D3** | `PB3` | Output Push-Pull | `TL1_A` | Traffic Light 1 - Pin A | 2 pins control 4 states |
+| **D4** | `PB5` | Output Push-Pull | `TL1_B` | Traffic Light 1 - Pin B | (Red, Green, Amber, Off) |
+| **D5** | `PB4` | Output Push-Pull | `TL2_A` | Traffic Light 2 - Pin A | 2 pins control 4 states |
+| **D6** | `PB10` | Output Push-Pull | `TL2_B` | Traffic Light 2 - Pin B | (Red, Green, Amber, Off) |
+| **D7** | `PA8` | Input (Pull-up)   | `BTN_1` | Button Module 1 - Btn 1 | Mode switch (Active LOW) |
+| **D8** | `PA9` | Input (Pull-up)   | `BTN_2` | Button Module 1 - Btn 2 | Up / Next (Active LOW) |
+| **D9** | `PC7` | Input (Pull-up)   | `BTN_3` | Button Module 2 - Btn 1 | Down / Prev (Active LOW) |
+| **D10**| `PB6` | Input (Pull-up)   | `BTN_4` | Button Module 2 - Btn 2 | Confirm (Active LOW) |
+| **I2C1** | `PB8` (SCL) / `PB9` (SDA) | I2C Mode (Remap) | `I2C1_SCL / SDA` | DHT20 (`0x38`) & 16x2 LCD (`0x21`/`0x27`/`0x3F`) | Red GROVE I2C slot |
+| **On-board** | `PA5` | Output Push-Pull | `LD2` | On-board Green LED | System heartbeat (500 ms) |
+| **On-board** | `PC13` | Input (`GPIO_NOPULL` EXTI) | `B1` | Blue User Button | Reset to Auto (Active LOW) |
 
-*(Note: Verify exact pin definitions against the board schematic in section 2.1 - 2.2 of the project guide).*
+*(Pin definitions above match `Assignment.ioc` and `Core/Inc/main.h`.)*
+
+### Member 3 I2C / LCD / DHT20 Modules
+- `i2c_scanner.c/.h`: Scans 7-bit I2C addresses (`1..127`), detects DHT20 (`0x38`) and PCF8574 LCD (`0x20..0x27`, `0x39..0x3F`), stores result in `g_i2c_scan_result`.
+- `lcd.c/.h`: Non-blocking 4-bit PCF8574 I2C 16x2 LCD driver (`P0=RS, P1=RW, P2=EN, P3=BL, P4..P7=D4..D7`).
+- `dht20.c/.h`: Non-blocking DHT20 state machine (CRC-8 verified, 2 s sampling interval, automatic non-blocking re-init recovery).
+- `lcd_ui.c/.h`: Hardware-independent UI layer (time-sliced to at most 1 row per 100 ms tick so I2C occupancy stays `< 8 ms`).
+- `member3_integration.c/.h`: Initializes I2C scanner, LCD, and DHT20, displaying a 1.5 s I2C diagnostic screen at startup.
 
 ## ⚠️ Important Setup Instructions for STM32CubeIDE
 
@@ -65,8 +72,8 @@ Based on XNUCLEO-F103RB and GROVE expansion shield connections:
 
 ### Initializing Timer Interrupt:
 - Configure **TIM2** to generate a periodic interrupt every **10 ms**:
-  - Clock frequency $f_{TIM} = 8\text{ MHz}$ (or as configured in Clock Tree).
-  - Prescaler (PSC) = `7999`, Auto-Reload Register (ARR) = `9`.
+  - Clock frequency $f_{TIM} = 64\text{ MHz}$ (HSI + PLL x16 per `Assignment.ioc`, `APB1TimFreq_Value = 64000000`).
+  - Prescaler (PSC) = `6399`, Auto-Reload Register (ARR) = `99` $\Rightarrow T = \frac{(6399+1)(99+1)}{64\times 10^6} = 10\text{ ms}$.
   - Enable TIM2 global interrupt in NVIC.
   - In `main.c`, start timer with `HAL_TIM_Base_Start_IT(&htim2);`.
   - In `HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)`, call `SCH_Update();`.

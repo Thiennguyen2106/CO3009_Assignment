@@ -3,7 +3,7 @@
 #include "button.h"
 #include "software_timer.h"
 #include "traffic_light.h"
-#include "lcd.h"
+#include "lcd_ui.h"
 
 #define TUNING_BLINK_MS   250
 
@@ -22,6 +22,15 @@ static LightColor_t target_to_color(TuningTarget_t target) {
     }
 }
 
+static LcdLightColor_t target_to_lcd_color(TuningTarget_t target) {
+    switch (target) {
+        case TUNING_RED:   return LCD_LIGHT_RED;
+        case TUNING_AMBER: return LCD_LIGHT_AMBER;
+        case TUNING_GREEN: return LCD_LIGHT_GREEN;
+        default:           return LCD_LIGHT_OFF;
+    }
+}
+
 static uint32_t *target_to_ptr(TuningTarget_t target) {
     switch (target) {
         case TUNING_RED:   return &temp_red_ms;
@@ -29,6 +38,16 @@ static uint32_t *target_to_ptr(TuningTarget_t target) {
         case TUNING_GREEN: return &temp_green_ms;
         default:           return &temp_red_ms;
     }
+}
+
+static void update_tuning_lcd(LcdTuneNotice_t notice) {
+    uint8_t editing_s = (uint8_t)(*target_to_ptr(tuning_target) / 1000U);
+    uint8_t red_s     = (uint8_t)(temp_red_ms / 1000U);
+    uint8_t green_s   = (uint8_t)(temp_green_ms / 1000U);
+    uint8_t amber_s   = (uint8_t)(temp_amber_ms / 1000U);
+
+    lcd_ui_set_tuning(target_to_lcd_color(tuning_target), editing_s,
+                      red_s, green_s, amber_s, notice);
 }
 
 static void apply_tuning_constraints(TuningTarget_t changed) {
@@ -72,8 +91,13 @@ void fsm_tuning_init(void) {
     traffic_light_set(ROAD_1, LIGHT_RED);
     traffic_light_set(ROAD_2, LIGHT_RED);
     set_timer(TIMER_BLINK_IDX, TUNING_BLINK_MS);
-    lcd_set_cursor(0, 0);
-    lcd_send_string("MODE: TUNING    ");
+    update_tuning_lcd(LCD_TUNE_NOTICE_NONE);
+
+    (void)is_button_pressed(BTN_UP_INDEX);
+    (void)is_button_pressed(BTN_DOWN_INDEX);
+    (void)is_button_pressed(BTN_CONFIRM_INDEX);
+    (void)is_button_long_pressed(BTN_UP_INDEX);
+    (void)is_button_long_pressed(BTN_DOWN_INDEX);
 }
 
 void fsm_tuning_run(void) {
@@ -88,6 +112,7 @@ void fsm_tuning_run(void) {
             *val = MIN_DURATION_MS;
         }
         apply_tuning_constraints(tuning_target);
+        update_tuning_lcd(LCD_TUNE_NOTICE_NONE);
     } else if (is_button_pressed(BTN_DOWN_INDEX) || is_button_long_pressed(BTN_DOWN_INDEX)) {
         if (*val >= MIN_DURATION_MS + DURATION_STEP_MS) {
             *val -= DURATION_STEP_MS;
@@ -95,14 +120,32 @@ void fsm_tuning_run(void) {
             *val = MAX_DURATION_MS;
         }
         apply_tuning_constraints(tuning_target);
+        update_tuning_lcd(LCD_TUNE_NOTICE_NONE);
     } else if (is_button_pressed(BTN_CONFIRM_INDEX)) {
         if (tuning_target == TUNING_GREEN) {
-            time_red_ms = temp_red_ms;
-            time_amber_ms = temp_amber_ms;
-            time_green_ms = temp_green_ms;
-            tuning_target = TUNING_RED;
+            if ((temp_red_ms == temp_green_ms + temp_amber_ms) &&
+                (temp_green_ms >= MIN_DURATION_MS) &&
+                (temp_amber_ms >= MIN_DURATION_MS)) {
+                time_red_ms = temp_red_ms;
+                time_amber_ms = temp_amber_ms;
+                time_green_ms = temp_green_ms;
+                tuning_target = TUNING_RED;
+                if (blink_on) {
+                    traffic_light_set(ROAD_1, LIGHT_RED);
+                    traffic_light_set(ROAD_2, LIGHT_RED);
+                }
+                update_tuning_lcd(LCD_TUNE_NOTICE_SAVED);
+            } else {
+                update_tuning_lcd(LCD_TUNE_NOTICE_INVALID);
+            }
         } else {
             tuning_target = (TuningTarget_t)(tuning_target + 1);
+            if (blink_on) {
+                LightColor_t color = target_to_color(tuning_target);
+                traffic_light_set(ROAD_1, color);
+                traffic_light_set(ROAD_2, color);
+            }
+            update_tuning_lcd(LCD_TUNE_NOTICE_NONE);
         }
     }
 }
