@@ -5,9 +5,9 @@
 ---
 
 ## 👥 Group Members
-| No. | Student ID | Full Name | GitHub Username | Role / Task |
+| No. | Student ID | Full Name | GitHub Email | Role / Task |
 |-----|------------|-----------|-----------------|-------------|
-| 1   | [StudentID1] | [Member 1] | [@github1]      |  |
+| 1   | 2453196 | Nguyễn Ngọc Thiện | thien.nguyen2453196@gmail.com      |  |
 | 2   | [StudentID2] | [Member 2] | [@github2]      | |
 | 3   | [StudentID3] | [Member 3] | [@github3]      |  |
 
